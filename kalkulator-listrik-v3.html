@@ -1,191 +1,286 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kalkulator Listrik PLN — Pascabayar & Token</title>
-  <link rel="stylesheet" href="assets/css/app.css">
-</head>
-<body>
-<main>
-  <section>
-    <span class="eyebrow">PLN · Indonesia</span>
-    <h1>⚡ Kalkulator Listrik Rumah</h1>
-    <p class="lede">Prediksi tagihan <strong>pascabayar</strong> dan hitung kebutuhan <strong>token (prabayar)</strong> berdasarkan daftar barang elektronik di rumahmu.</p>
-    <div class="toolbar" style="margin-top:16px"><button class="ghost" id="btnPdf">⬇️ Ekspor / Cetak PDF</button></div>
-  </section>
-
-  <!-- TARIF -->
-  <section class="card">
-    <div class="sec-head"><h2>1. Golongan Tarif</h2><span class="badge" id="tarifBadge">—</span></div>
-    <div class="row r2">
-      <div>
-        <label for="golongan">Golongan / Daya tersambung</label>
-        <select id="golongan"></select>
-        <div class="hint">Cek di struk/meteran atau aplikasi PLN Mobile.</div>
-      </div>
-      <div>
-        <label for="tarif">Tarif per kWh (Rp)</label>
-        <input id="tarif" type="number" min="0" step="0.01">
-        <div class="money-echo" id="tarifEcho"></div>
-        <div class="hint">Bisa kamu ubah manual jika tarif berbeda.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- DAFTAR BARANG -->
-  <section class="card">
-    <div class="sec-head"><h2>2. Daftar Barang Elektronik</h2><span class="badge" id="countBadge">0 alat</span></div>
-    <div class="callout blue" id="seedNote" style="display:none;margin-bottom:14px">
-      <div>👋</div>
-      <div style="flex:1">Daftar di bawah adalah <strong>data contoh</strong> untuk ilustrasi. Ubah sesuai alat di rumahmu, atau klik <strong>Reset alat</strong> untuk mulai dari nol.</div>
-      <button class="ghost" id="seedDismiss" style="padding:5px 11px;min-height:auto">Mengerti</button>
-    </div>
-    <div class="toolbar">
-      <button id="addRow">+ Tambah alat</button>
-      <button class="ghost" id="resetData">Reset alat</button>
-      <span class="grow"></span>
-      <span class="faint" style="font-size:12.5px">Tersimpan otomatis di browser ini</span>
-    </div>
-    <div style="overflow-x:auto">
-      <table class="items-table">
-        <thead><tr>
-          <th style="min-width:150px">Nama alat</th>
-          <th style="width:90px">Daya (W)</th>
-          <th style="width:70px">Jml</th>
-          <th style="width:100px">Jam / hari</th>
-          <th style="width:90px">Faktor %</th>
-          <th class="tcell-right" style="width:110px">kWh / bln</th>
-          <th class="tcell-right" style="width:120px">Rp / bln</th>
-          <th style="width:44px"></th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div id="emptyState" class="empty">Belum ada alat. Tambah manual atau pilih dari preset di bawah 👇</div>
-    <div class="hint" style="margin-top:12px"><strong>Faktor pakai</strong> = perkiraan % waktu alat benar-benar menyala. Untuk alat berkompresor (kulkas, AC, freezer) isi ~40–70% karena kompresor hidup-mati, bukan 100%.</div>
-    <div>
-      <div class="hint" style="margin-top:14px;font-weight:600;color:var(--notion-text-soft)">Tambah cepat (daya perkiraan):</div>
-      <div class="pill-add" id="presets"></div>
-    </div>
-  </section>
-
-  <!-- HASIL -->
-  <section class="split">
-    <div class="card">
-      <div class="sec-head"><h2>3. Prediksi Pascabayar</h2></div>
-      <div style="margin-bottom:14px"><label for="beban">Biaya beban / abonemen (Rp / bulan)</label><input id="beban" type="number" min="0" step="1000" value="0"><div class="money-echo" id="bebanEcho"></div><div class="hint">Untuk golongan dengan rekening minimum. Isi 0 jika tidak ada.</div></div>
-      <div class="stat-grid" style="grid-template-columns:repeat(2,1fr)">
-        <div class="stat"><div class="lab">Konsumsi / hari</div><div class="val" id="kwhDay">0</div><div class="cap">kWh</div></div>
-        <div class="stat"><div class="lab">Konsumsi / bulan</div><div class="val" id="kwhMonth">0</div><div class="cap">kWh (× 30 hari)</div></div>
-        <div class="stat accent" style="grid-column:1/-1"><div class="lab">Estimasi tagihan / bulan</div><div class="val" id="billMonth">Rp 0</div><div class="cap" id="billYear">Rp 0 / tahun</div></div>
-      </div>
-      <div class="callout blue" style="margin-top:14px"><div>ℹ️</div><div id="ppjNote">Tagihan pascabayar resmi biasanya sudah termasuk PPJ (pajak penerangan jalan) & biaya admin.</div></div>
-    </div>
-
-    <div class="card">
-      <div class="sec-head"><h2>Rincian per alat</h2></div>
-      <div class="bars" id="breakdown"><div class="empty">—</div></div>
-    </div>
-  </section>
-
-  <!-- TOKEN -->
-  <section class="card">
-    <div class="sec-head"><h2>4. Hitung Token (Prabayar)</h2></div>
-    <div class="row" style="margin-bottom:12px">
-      <div>
-        <label for="kota">Kota / Wilayah (otomatis isi PPJ)</label>
-        <select id="kota"></select>
-      </div>
-    </div>
-    <div class="row r3" style="margin-bottom:14px">
-      <div>
-        <label for="ppj">PPJ — Pajak Penerangan Jalan (%)</label>
-        <input id="ppj" type="number" min="0" max="30" step="0.5" value="5">
-        <div class="hint">Terisi dari kota, bisa diubah manual. PPJ dihitung sebagai % dari nilai energi (dibagi 1+PPJ), sesuai struk token — hasil bisa beda tipis dari kalkulator yang memakai ×(1−PPJ%).</div>
-      </div>
-      <div>
-        <label for="admin">Biaya admin (Rp)</label>
-        <input id="admin" type="number" min="0" step="500" value="0">
-        <div class="money-echo" id="adminEcho"></div>
-        <div class="hint">Channel pembelian (0–3.000).</div>
-      </div>
-      <div>
-        <label for="materai">Biaya materai (Rp)</label>
-        <input id="materai" type="number" min="0" step="1000" value="0">
-        <div class="money-echo" id="materaiEcho"></div>
-        <div class="hint">Jarang untuk token rumah. Otomatis hanya bila transaksi &gt; Rp 5.000.000.</div>
-      </div>
-    </div>
-    <div class="tabs">
-      <button class="on" id="tabA">Beli token → dapat berapa kWh</button>
-      <button id="tabB">Butuh berapa token sebulan</button>
-    </div>
-
-    <div id="paneA">
-      <div class="row r2">
-        <div>
-          <label for="tokenNominal">Nominal token dibeli (Rp)</label>
-          <input id="tokenNominal" type="number" min="0" step="10000" value="100000">
-          <div class="money-echo" id="tokenNominalEcho"></div>
-          <div class="pill-add" style="margin-top:8px" id="nomPresets"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalkulator Listrik PLN — Pascabayar & Token</title>
+    <link rel="stylesheet" href="assets/css/app.css" />
+  </head>
+  <body>
+    <main>
+      <section>
+        <span class="eyebrow">PLN · Indonesia</span>
+        <h1>⚡ Kalkulator Listrik Rumah</h1>
+        <p class="lede">
+          Prediksi tagihan <strong>pascabayar</strong> dan hitung kebutuhan
+          <strong>token (prabayar)</strong> berdasarkan daftar barang elektronik di rumahmu.
+        </p>
+        <div class="toolbar" style="margin-top: 16px">
+          <button class="ghost" id="btnPdf">⬇️ Ekspor / Cetak PDF</button>
         </div>
-        <div class="stat" style="display:flex;flex-direction:column;justify-content:center">
-          <div class="lab">kWh yang didapat</div>
-          <div class="kpi-big" id="tokenKwh">0</div>
-          <div class="cap" id="tokenDays">—</div>
-        </div>
-      </div>
-      <div class="callout blue" style="margin-top:14px"><div>🧮</div><div id="tokenFormulaA">—</div></div>
-    </div>
+      </section>
 
-    <div id="paneB" style="display:none">
-      <div class="row r2">
-        <div>
-          <label for="targetMode">Target pemakaian</label>
-          <select id="targetMode">
-            <option value="month">Sesuai daftar alat (per bulan)</option>
-            <option value="custom">kWh manual</option>
-          </select>
-          <div id="customKwhWrap" style="display:none;margin-top:10px">
-            <label for="customKwh">Target kWh</label>
-            <input id="customKwh" type="number" min="0" step="1" value="100">
+      <!-- TARIF -->
+      <section class="card">
+        <div class="sec-head">
+          <h2>1. Golongan Tarif</h2>
+          <span class="badge" id="tarifBadge">—</span>
+        </div>
+        <div class="row r2">
+          <div>
+            <label for="golongan">Golongan / Daya tersambung</label>
+            <select id="golongan"></select>
+            <div class="hint">Cek di struk/meteran atau aplikasi PLN Mobile.</div>
+          </div>
+          <div>
+            <label for="tarif">Tarif per kWh (Rp)</label>
+            <input id="tarif" type="number" min="0" step="0.01" />
+            <div class="money-echo" id="tarifEcho"></div>
+            <div class="hint">Bisa kamu ubah manual jika tarif berbeda.</div>
           </div>
         </div>
-        <div class="stat" style="display:flex;flex-direction:column;justify-content:center">
-          <div class="lab">Token yang harus dibeli</div>
-          <div class="kpi-big" id="tokenNeeded">Rp 0</div>
-          <div class="cap" id="tokenNeededCap">—</div>
+      </section>
+
+      <!-- DAFTAR BARANG -->
+      <section class="card">
+        <div class="sec-head">
+          <h2>2. Daftar Barang Elektronik</h2>
+          <span class="badge" id="countBadge">0 alat</span>
         </div>
-      </div>
-      <div class="callout blue" style="margin-top:14px"><div>🧮</div><div id="tokenFormulaB">—</div></div>
-    </div>
-  </section>
+        <div class="callout blue" id="seedNote" style="display: none; margin-bottom: 14px">
+          <div>👋</div>
+          <div style="flex: 1">
+            Daftar di bawah adalah <strong>data contoh</strong> untuk ilustrasi. Ubah sesuai alat di
+            rumahmu, atau klik <strong>Reset alat</strong> untuk mulai dari nol.
+          </div>
+          <button class="ghost" id="seedDismiss" style="padding: 5px 11px; min-height: auto">
+            Mengerti
+          </button>
+        </div>
+        <div class="toolbar">
+          <button id="addRow">+ Tambah alat</button>
+          <button class="ghost" id="resetData">Reset alat</button>
+          <span class="grow"></span>
+          <span class="faint" style="font-size: 12.5px">Tersimpan otomatis di browser ini</span>
+        </div>
+        <div style="overflow-x: auto">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="min-width: 150px">Nama alat</th>
+                <th style="width: 90px">Daya (W)</th>
+                <th style="width: 70px">Jml</th>
+                <th style="width: 100px">Jam / hari</th>
+                <th style="width: 90px">Faktor %</th>
+                <th class="tcell-right" style="width: 110px">kWh / bln</th>
+                <th class="tcell-right" style="width: 120px">Rp / bln</th>
+                <th style="width: 44px"></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="empty">
+          Belum ada alat. Tambah manual atau pilih dari preset di bawah 👇
+        </div>
+        <div class="hint" style="margin-top: 12px">
+          <strong>Faktor pakai</strong> = perkiraan % waktu alat benar-benar menyala. Untuk alat
+          berkompresor (kulkas, AC, freezer) isi ~40–70% karena kompresor hidup-mati, bukan 100%.
+        </div>
+        <div>
+          <div
+            class="hint"
+            style="margin-top: 14px; font-weight: 600; color: var(--notion-text-soft)"
+          >
+            Tambah cepat (daya perkiraan):
+          </div>
+          <div class="pill-add" id="presets"></div>
+        </div>
+      </section>
 
-  <!-- SKENARIO -->
-  <section class="card">
-    <div class="sec-head"><h2>5. Skenario & Perbandingan</h2><span class="badge" id="scnBadge">0 skenario</span></div>
-    <div class="toolbar">
-      <input id="scnName" aria-label="Nama skenario" placeholder="Nama skenario (mis. Tanpa AC, Hemat malam)" style="max-width:320px">
-      <button id="saveScn">+ Simpan kondisi saat ini</button>
-    </div>
-    <div class="hint" style="margin-bottom:12px">Menyimpan golongan tarif, daftar alat, PPJ & admin yang sedang aktif sebagai satu skenario untuk dibandingkan. Skenario termurah ditandai 💚.</div>
-    <div style="overflow-x:auto">
-      <table class="scn-table">
-        <thead><tr><th>Skenario</th><th class="r">Alat</th><th class="r">kWh/bln</th><th class="r">Pascabayar/bln</th><th class="r">Token/bln</th><th style="width:34px"></th></tr></thead>
-        <tbody id="scnRows"></tbody>
-      </table>
-    </div>
-    <div id="scnEmpty" class="empty">Belum ada skenario tersimpan. Atur alat & tarif, lalu klik “Simpan kondisi saat ini” untuk membandingkan beberapa kondisi.</div>
-  </section>
+      <!-- HASIL -->
+      <section class="split">
+        <div class="card">
+          <div class="sec-head"><h2>3. Prediksi Pascabayar</h2></div>
+          <div style="margin-bottom: 14px">
+            <label for="beban">Biaya beban / abonemen (Rp / bulan)</label
+            ><input id="beban" type="number" min="0" step="1000" value="0" />
+            <div class="money-echo" id="bebanEcho"></div>
+            <div class="hint">Untuk golongan dengan rekening minimum. Isi 0 jika tidak ada.</div>
+          </div>
+          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr)">
+            <div class="stat">
+              <div class="lab">Konsumsi / hari</div>
+              <div class="val" id="kwhDay">0</div>
+              <div class="cap">kWh</div>
+            </div>
+            <div class="stat">
+              <div class="lab">Konsumsi / bulan</div>
+              <div class="val" id="kwhMonth">0</div>
+              <div class="cap">kWh (× 30 hari)</div>
+            </div>
+            <div class="stat accent" style="grid-column: 1/-1">
+              <div class="lab">Estimasi tagihan / bulan</div>
+              <div class="val" id="billMonth">Rp 0</div>
+              <div class="cap" id="billYear">Rp 0 / tahun</div>
+            </div>
+          </div>
+          <div class="callout blue" style="margin-top: 14px">
+            <div>ℹ️</div>
+            <div id="ppjNote">
+              Tagihan pascabayar resmi biasanya sudah termasuk PPJ (pajak penerangan jalan) & biaya
+              admin.
+            </div>
+          </div>
+        </div>
 
-  <footer>
-    Estimasi bersifat perkiraan. Pemakaian nyata bisa berbeda (mis. AC & kulkas tidak menyala penuh karena kompresor hidup-mati — gunakan kolom Faktor pakai). Tarif & PPJ dapat berubah sewaktu-waktu — sesuaikan dengan struk PLN-mu. PPN (khusus R2/R3) tidak dihitung di sini. Dibuat oleh rex 👑
-  </footer>
-</main>
-<div id="printArea"></div>
-<div id="toast" role="status" aria-live="polite"></div>
+        <div class="card">
+          <div class="sec-head"><h2>Rincian per alat</h2></div>
+          <div class="bars" id="breakdown"><div class="empty">—</div></div>
+        </div>
+      </section>
 
-  <script src="assets/js/app.js" defer></script>
-</body>
+      <!-- TOKEN -->
+      <section class="card">
+        <div class="sec-head"><h2>4. Hitung Token (Prabayar)</h2></div>
+        <div class="row" style="margin-bottom: 12px">
+          <div>
+            <label for="kota">Kota / Wilayah (otomatis isi PPJ)</label>
+            <select id="kota"></select>
+          </div>
+        </div>
+        <div class="row r3" style="margin-bottom: 14px">
+          <div>
+            <label for="ppj">PPJ — Pajak Penerangan Jalan (%)</label>
+            <input id="ppj" type="number" min="0" max="30" step="0.5" value="5" />
+            <div class="hint">
+              Terisi dari kota, bisa diubah manual. PPJ dihitung sebagai % dari nilai energi (dibagi
+              1+PPJ), sesuai struk token — hasil bisa beda tipis dari kalkulator yang memakai
+              ×(1−PPJ%).
+            </div>
+          </div>
+          <div>
+            <label for="admin">Biaya admin (Rp)</label>
+            <input id="admin" type="number" min="0" step="500" value="0" />
+            <div class="money-echo" id="adminEcho"></div>
+            <div class="hint">Channel pembelian (0–3.000).</div>
+          </div>
+          <div>
+            <label for="materai">Biaya materai (Rp)</label>
+            <input id="materai" type="number" min="0" step="1000" value="0" />
+            <div class="money-echo" id="materaiEcho"></div>
+            <div class="hint">
+              Jarang untuk token rumah. Otomatis hanya bila transaksi &gt; Rp 5.000.000.
+            </div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="on" id="tabA">Beli token → dapat berapa kWh</button>
+          <button id="tabB">Butuh berapa token sebulan</button>
+        </div>
+
+        <div id="paneA">
+          <div class="row r2">
+            <div>
+              <label for="tokenNominal">Nominal token dibeli (Rp)</label>
+              <input id="tokenNominal" type="number" min="0" step="10000" value="100000" />
+              <div class="money-echo" id="tokenNominalEcho"></div>
+              <div class="pill-add" style="margin-top: 8px" id="nomPresets"></div>
+            </div>
+            <div
+              class="stat"
+              style="display: flex; flex-direction: column; justify-content: center"
+            >
+              <div class="lab">kWh yang didapat</div>
+              <div class="kpi-big" id="tokenKwh">0</div>
+              <div class="cap" id="tokenDays">—</div>
+            </div>
+          </div>
+          <div class="callout blue" style="margin-top: 14px">
+            <div>🧮</div>
+            <div id="tokenFormulaA">—</div>
+          </div>
+        </div>
+
+        <div id="paneB" style="display: none">
+          <div class="row r2">
+            <div>
+              <label for="targetMode">Target pemakaian</label>
+              <select id="targetMode">
+                <option value="month">Sesuai daftar alat (per bulan)</option>
+                <option value="custom">kWh manual</option>
+              </select>
+              <div id="customKwhWrap" style="display: none; margin-top: 10px">
+                <label for="customKwh">Target kWh</label>
+                <input id="customKwh" type="number" min="0" step="1" value="100" />
+              </div>
+            </div>
+            <div
+              class="stat"
+              style="display: flex; flex-direction: column; justify-content: center"
+            >
+              <div class="lab">Token yang harus dibeli</div>
+              <div class="kpi-big" id="tokenNeeded">Rp 0</div>
+              <div class="cap" id="tokenNeededCap">—</div>
+            </div>
+          </div>
+          <div class="callout blue" style="margin-top: 14px">
+            <div>🧮</div>
+            <div id="tokenFormulaB">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SKENARIO -->
+      <section class="card">
+        <div class="sec-head">
+          <h2>5. Skenario & Perbandingan</h2>
+          <span class="badge" id="scnBadge">0 skenario</span>
+        </div>
+        <div class="toolbar">
+          <input
+            id="scnName"
+            aria-label="Nama skenario"
+            placeholder="Nama skenario (mis. Tanpa AC, Hemat malam)"
+            style="max-width: 320px"
+          />
+          <button id="saveScn">+ Simpan kondisi saat ini</button>
+        </div>
+        <div class="hint" style="margin-bottom: 12px">
+          Menyimpan golongan tarif, daftar alat, PPJ & admin yang sedang aktif sebagai satu skenario
+          untuk dibandingkan. Skenario termurah ditandai 💚.
+        </div>
+        <div style="overflow-x: auto">
+          <table class="scn-table">
+            <thead>
+              <tr>
+                <th>Skenario</th>
+                <th class="r">Alat</th>
+                <th class="r">kWh/bln</th>
+                <th class="r">Pascabayar/bln</th>
+                <th class="r">Token/bln</th>
+                <th style="width: 34px"></th>
+              </tr>
+            </thead>
+            <tbody id="scnRows"></tbody>
+          </table>
+        </div>
+        <div id="scnEmpty" class="empty">
+          Belum ada skenario tersimpan. Atur alat & tarif, lalu klik “Simpan kondisi saat ini” untuk
+          membandingkan beberapa kondisi.
+        </div>
+      </section>
+
+      <footer>
+        Estimasi bersifat perkiraan. Pemakaian nyata bisa berbeda (mis. AC & kulkas tidak menyala
+        penuh karena kompresor hidup-mati — gunakan kolom Faktor pakai). Tarif & PPJ dapat berubah
+        sewaktu-waktu — sesuaikan dengan struk PLN-mu. PPN (khusus R2/R3) tidak dihitung di sini.
+        Dibuat oleh rex 👑
+      </footer>
+    </main>
+    <div id="printArea"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="assets/js/app.js" defer></script>
+  </body>
 </html>

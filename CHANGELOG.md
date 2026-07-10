@@ -12,4 +12,6 @@ Dokumen ini mencatat berkas yang dibuat atau diubah selama pekerjaan pada proyek
 
 ### Diubah
 
-- Tidak ada perubahan pada kode aplikasi (`kalkulator-listrik-v3.html`, `assets/css/app.css`, dan `assets/js/app.js`).
+- `kalkulator-listrik-v3.html` — struktur dan indentasi HTML dirapikan tanpa mengubah elemen, atribut, atau konten aplikasi.
+- `assets/css/app.css` — deklarasi CSS, media query, dan aturan tampilan diformat ulang agar lebih mudah dibaca.
+- `assets/js/app.js` — susunan JavaScript, objek, fungsi, dan handler dirapikan tanpa mengubah logika perhitungan atau fitur.
