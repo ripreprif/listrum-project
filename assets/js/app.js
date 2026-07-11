@@ -1,3 +1,4 @@
+// Data tarif bawaan yang digunakan saat pengguna memilih golongan daya.
 const TARIFS = [
   { g: "Subsidi 450 VA", r: 415 },
   { g: "Subsidi 900 VA", r: 605 },
@@ -8,7 +9,7 @@ const TARIFS = [
   { g: "R3 / 6.600 VA ke atas", r: 1699.53 },
   { g: "B2 / Bisnis 6.600 VA – 200 kVA", r: 1444.7 },
 ];
-// [nama, watt, faktor pakai % (opsional, default 100)]
+// Daftar perangkat cepat: [nama, watt, faktor pakai % (opsional; default 100)].
 const PRESETS = [
   ["Lampu LED", 10],
   ["Kulkas 2 pintu", 120, 40],
@@ -29,10 +30,15 @@ const PRESETS = [
   ["Charger HP", 10],
   ["Water heater", 500],
 ];
+// Nominal token yang ditawarkan sebagai tombol pilihan cepat.
 const NOM = [20000, 50000, 100000, 200000, 500000];
+// Variabel warna CSS untuk membedakan batang pada rincian pemakaian.
 const COLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6", "--c7", "--c8"];
+// Asumsi jumlah hari untuk semua perhitungan bulanan.
 const DAYS = 30;
+// Ambang nominal transaksi yang menentukan apakah biaya materai diterapkan.
 const MATERAI_MIN = 5000000;
+// Referensi PPJ bawaan yang dikelompokkan berdasarkan kota/wilayah.
 const PPJ_KOTA = [
   { ppj: 3, kota: ["DKI Jakarta", "Bogor", "Depok", "Kab. Serang"] },
   { ppj: 5, kota: ["Denpasar", "Manokwari", "Palembang", "Sukabumi"] },
@@ -71,11 +77,16 @@ const PPJ_KOTA = [
     ],
   },
 ];
+// Mengambil satu elemen DOM berdasarkan atribut id agar pemanggilan lebih singkat.
 const $ = (id) => document.getElementById(id);
+// Mengubah nilai angka menjadi format mata uang Rupiah tanpa pecahan.
 const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
+// Memformat angka lokal Indonesia dengan jumlah pecahan maksimum yang dapat ditentukan.
 const fmt = (n, d = 1) => Number(n).toLocaleString("id-ID", { maximumFractionDigits: d });
+// Mengubah faktor pakai persen perangkat menjadi nilai desimal untuk rumus konsumsi.
 const dutyOf = (it) => (it.faktor == null ? 100 : it.faktor) / 100;
 
+// Menyimpan seluruh nilai aktif pada kalkulator yang perlu dipertahankan di browser.
 let state = {
   tarifIdx: 2,
   tarif: 1352,
@@ -86,8 +97,10 @@ let state = {
   kota: "",
   items: [],
 };
+// Menandai apakah browser sudah memiliki data pengguna sebelum aplikasi dibuka.
 let hadSaved = false;
 try {
+  // Memulihkan nilai kalkulator terakhir dari penyimpanan lokal browser.
   const s = JSON.parse(localStorage.getItem("kalkListrik"));
   if (s) {
     state = { ...state, ...s };
@@ -95,10 +108,12 @@ try {
   }
 } catch (e) {}
 
+/** Menyimpan keadaan kalkulator saat ini ke localStorage browser. */
 function save() {
   localStorage.setItem("kalkListrik", JSON.stringify(state));
 }
 
+/** Mengisi pilihan golongan tarif dan memasang handler saat tarif diubah. */
 function initTarif() {
   const sel = $("golongan");
   sel.innerHTML = TARIFS.map((t, i) => `<option value="${i}">${t.g}</option>`).join("");
@@ -115,6 +130,7 @@ function initTarif() {
     render();
   };
 }
+/** Membuat tombol perangkat serta nominal token cepat dan memasang aksinya. */
 function initPresets() {
   $("presets").innerHTML = PRESETS.map(
     (p, i) => `<button data-i="${i}">${p[0]} · ${p[1]}W${p[2] ? " · " + p[2] + "%" : ""}</button>`,
@@ -141,6 +157,7 @@ function initPresets() {
         }),
     );
 }
+/** Mengisi pilihan kota/PPJ dan menyinkronkan PPJ saat pengguna memilih kota. */
 function initKota() {
   const sel = $("kota");
   let html = '<option value="">— Manual / kota lain —</option>';
@@ -165,17 +182,20 @@ function initKota() {
     renderToken();
   };
 }
+/** Menambahkan perangkat baru, memperbarui tampilan, lalu menyimpan datanya. */
 function addItem(name = "", watt = 0, qty = 1, hours = 1, faktor = 100) {
   state.items.push({ name, watt, qty, hours, faktor });
   hideSeedNote();
   render();
   save();
 }
+/** Menghitung konsumsi kWh bulanan dan biaya energi untuk satu perangkat. */
 function calcRow(it) {
   const kwhMonth = (it.watt * it.qty * it.hours * DAYS * dutyOf(it)) / 1000;
   return { kwhMonth, cost: kwhMonth * state.tarif };
 }
 
+/** Merender ulang daftar perangkat, grafik rincian, dan ringkasan utama. */
 function render() {
   $("tarifBadge").textContent = rupiah(state.tarif) + " / kWh";
   const tb = $("rows");
@@ -228,7 +248,7 @@ function render() {
   $("emptyState").style.display = state.items.length ? "none" : "block";
   $("countBadge").textContent = state.items.length + " alat";
 
-  // breakdown
+  // Menyusun grafik batang perangkat berdasarkan biaya tertinggi ke terendah.
   const bd = $("breakdown");
   const sorted = [...brk].filter((b) => b.kwh > 0).sort((a, b) => b.cost - a.cost);
   const max = Math.max(...sorted.map((b) => b.cost), 1);
@@ -248,15 +268,18 @@ function render() {
   liveTotals(totKwh);
   renderToken();
 }
+/** Menjumlahkan konsumsi kWh bulanan dari seluruh perangkat aktif. */
 function monthlyKwh() {
   return state.items.reduce((s, it) => s + calcRow(it).kwhMonth, 0);
 }
+/** Menghitung estimasi tagihan pascabayar termasuk biaya beban dan PPJ. */
 function pascaBill(totKwh) {
   if (totKwh === undefined) totKwh = monthlyKwh();
   const beban = state.beban || 0,
     ppj = (state.ppj || 0) / 100;
   return (totKwh * state.tarif + beban) * (1 + ppj);
 }
+/** Memperbarui angka ringkasan pascabayar tanpa membangun ulang tabel perangkat. */
 function liveTotals(totKwh) {
   if (totKwh === undefined) totKwh = monthlyKwh();
   $("kwhDay").textContent = fmt(totKwh / DAYS, 2);
@@ -270,6 +293,7 @@ function liveTotals(totKwh) {
     `Estimasi = (kWh × tarif${beban ? " + biaya beban" : ""}) × (1 + PPJ ${ppj}%). Materai & PPN (khusus R2/R3) tidak dihitung di sini.`;
   syncMoneyEchoes();
 }
+/** Menghitung dan menampilkan hasil token untuk kedua mode kalkulator prabayar. */
 function renderToken() {
   const ppj = (+$("ppj").value || 0) / 100,
     admin = +$("admin").value || 0,
@@ -279,7 +303,7 @@ function renderToken() {
   state.admin = admin;
   state.materai = materai;
   save();
-  // Pane A
+  // Panel A: menghitung kWh yang diperoleh dari nominal pembelian token.
   const nominal = +$("tokenNominal").value || 0;
   const mtA = nominal > MATERAI_MIN ? materai : 0;
   const energiRp = Math.max(0, (nominal - admin - mtA) / (1 + ppj));
@@ -292,7 +316,7 @@ function renderToken() {
       : "isi daftar alat untuk estimasi durasi";
   $("tokenFormulaA").innerHTML =
     `kWh = (Nominal − Admin${mtA ? " − Materai" : ""}) ÷ (1 + PPJ) ÷ Tarif<br>= (${rupiah(nominal)} − ${rupiah(admin)}${mtA ? " − " + rupiah(mtA) : ""}) ÷ ${(1 + ppj).toFixed(3)} ÷ ${rupiah(tarif)} = <strong>${fmt(kwh, 1)} kWh</strong>`;
-  // Pane B
+  // Panel B: menghitung nominal pembayaran untuk target kWh tertentu.
   const mode = $("targetMode").value;
   const targetKwh = mode === "custom" ? +$("customKwh").value || 0 : monthlyKwh();
   let needed = targetKwh * tarif * (1 + ppj) + admin;
@@ -306,6 +330,7 @@ function renderToken() {
   syncMoneyEchoes();
   liveTotals();
 }
+/** Menampilkan ulang nilai input uang dalam format Rupiah di bawah setiap input. */
 function syncMoneyEchoes() {
   const map = { tarif: " / kWh", beban: "", admin: "", materai: "", tokenNominal: "" };
   Object.keys(map).forEach((id) => {
@@ -317,8 +342,9 @@ function syncMoneyEchoes() {
   });
 }
 
-// toast / undo
+// Notifikasi sementara dan aksi membatalkan perubahan terakhir.
 let toastTimer = null;
+/** Menampilkan pesan toast; bila ada callback, pengguna dapat membatalkan aksi terkait. */
 function showToast(msg, undoFn) {
   const t = $("toast");
   t.innerHTML = esc(msg) + (undoFn ? ' <button id="toastUndo">Urungkan</button>' : "");
@@ -331,29 +357,36 @@ function showToast(msg, undoFn) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 5000);
 }
+/** Menyembunyikan notifikasi toast yang sedang tampil. */
 function hideToast() {
   $("toast").classList.remove("show");
 }
+/** Menyembunyikan pemberitahuan bahwa daftar perangkat adalah data contoh. */
 function hideSeedNote() {
   const n = $("seedNote");
   if (n) n.style.display = "none";
 }
 
-// scenarios
+// Penyimpanan dan perhitungan skenario pembanding.
 let scenarios = [];
 try {
+  // Memulihkan skenario yang pernah disimpan pada browser ini.
   const s = JSON.parse(localStorage.getItem("kalkScn"));
   if (Array.isArray(s)) scenarios = s;
 } catch (e) {}
+/** Menyimpan semua skenario pembanding ke localStorage browser. */
 function saveScnStore() {
   localStorage.setItem("kalkScn", JSON.stringify(scenarios));
 }
+/** Menghitung total kWh bulanan dari salinan daftar perangkat dalam sebuah skenario. */
 function snapshotKwh(items) {
   return items.reduce((s, it) => s + (it.watt * it.qty * it.hours * DAYS * dutyOf(it)) / 1000, 0);
 }
+/** Mengamankan teks sebelum dimasukkan ke HTML dinamis agar tidak dibaca sebagai tag. */
 function esc(t) {
   return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 }
+/** Menghitung kWh, tagihan pascabayar, dan token untuk satu skenario tersimpan. */
 function scnCalc(s) {
   const kwh = snapshotKwh(s.items);
   const bill = (kwh * s.tarif + (s.beban || 0)) * (1 + (s.ppj || 0) / 100);
@@ -361,6 +394,7 @@ function scnCalc(s) {
   if (token > MATERAI_MIN) token += s.materai || 0;
   return { kwh, bill, token };
 }
+/** Merender tabel skenario dan menandai tagihan pascabayar paling rendah. */
 function renderScenarios() {
   const tb = $("scnRows");
   $("scnBadge").textContent = scenarios.length + " skenario";
@@ -402,6 +436,7 @@ function renderScenarios() {
       }),
   );
 }
+/** Menyusun HTML ringkasan yang dipakai browser saat pengguna mencetak atau ekspor PDF. */
 function buildPrint() {
   const totKwh = monthlyKwh();
   const energi = totKwh * state.tarif;
@@ -428,12 +463,15 @@ function buildPrint() {
     <p style="margin-top:16px;font-size:11px;color:#888">Estimasi bersifat perkiraan · dibuat oleh rex · dicetak ${new Date().toLocaleDateString("id-ID")}</p>`;
 }
 
-// listeners
+// Event handler untuk tombol, input, dan tab antarmuka.
+// Menyiapkan ringkasan lalu membuka dialog cetak browser untuk ekspor PDF.
 $("btnPdf").onclick = () => {
   buildPrint();
   window.print();
 };
+// Memastikan isi cetak selalu dibuat ulang bila pencetakan dipicu dari browser.
 window.onbeforeprint = buildPrint;
+// Menyimpan salinan pengaturan dan perangkat saat ini sebagai skenario baru.
 $("saveScn").onclick = () => {
   const name = $("scnName").value.trim() || "Skenario " + (scenarios.length + 1);
   scenarios.push({
@@ -450,7 +488,9 @@ $("saveScn").onclick = () => {
   saveScnStore();
   renderScenarios();
 };
+// Menambahkan baris perangkat kosong untuk diisi secara manual.
 $("addRow").onclick = () => addItem();
+// Mengosongkan daftar perangkat setelah konfirmasi dan menyediakan pilihan urungkan.
 $("resetData").onclick = () => {
   if (confirm("Hapus semua alat dari daftar? Tarif, PPJ, dan skenario tidak ikut terhapus.")) {
     const backup = state.items.slice();
@@ -465,25 +505,31 @@ $("resetData").onclick = () => {
     });
   }
 };
+// Menutup pemberitahuan data contoh atas permintaan pengguna.
 $("seedDismiss").onclick = hideSeedNote;
+// Menghitung ulang token setiap kali input terkait token berubah.
 ["ppj", "admin", "materai", "tokenNominal", "customKwh"].forEach(
   (id) => ($(id).oninput = renderToken),
 );
+// Memperbarui biaya beban dan ringkasan pascabayar ketika nilainya diubah.
 $("beban").oninput = (e) => {
   state.beban = +e.target.value || 0;
   save();
   liveTotals();
 };
+// Menampilkan atau menyembunyikan target kWh manual sesuai mode yang dipilih.
 $("targetMode").onchange = (e) => {
   $("customKwhWrap").style.display = e.target.value === "custom" ? "block" : "none";
   renderToken();
 };
+// Membuka panel konversi nominal token menjadi kWh.
 $("tabA").onclick = () => {
   $("tabA").classList.add("on");
   $("tabB").classList.remove("on");
   $("paneA").style.display = "block";
   $("paneB").style.display = "none";
 };
+// Membuka panel perhitungan nominal token berdasarkan kebutuhan kWh.
 $("tabB").onclick = () => {
   $("tabB").classList.add("on");
   $("tabA").classList.remove("on");
@@ -491,7 +537,7 @@ $("tabB").onclick = () => {
   $("paneA").style.display = "none";
 };
 
-// seed example if empty
+// Menampilkan contoh perangkat pada kunjungan awal ketika belum ada perangkat aktif.
 if (!state.items.length) {
   state.items = [
     { name: "Lampu LED", watt: 10, qty: 6, hours: 8, faktor: 100 },
@@ -501,10 +547,12 @@ if (!state.items.length) {
     { name: "Rice cooker", watt: 350, qty: 1, hours: 2, faktor: 100 },
   ];
 }
+// Menyalin state yang dipulihkan ke input sebelum komponen dan hasil dirender.
 $("ppj").value = state.ppj;
 $("admin").value = state.admin;
 $("beban").value = state.beban;
 $("materai").value = state.materai;
+// Menginisialisasi seluruh komponen antarmuka dan hasil perhitungan awal.
 initTarif();
 initPresets();
 initKota();
