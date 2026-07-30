@@ -16,12 +16,20 @@
           <strong>token (prabayar)</strong> berdasarkan daftar barang elektronik di rumahmu.
         </p>
         <div class="toolbar" style="margin-top: 16px">
+          <a class="skip-link" href="#perangkat">Mulai menghitung</a>
           <button class="ghost" id="btnPdf">⬇️ Ekspor / Cetak PDF</button>
         </div>
       </section>
 
+      <nav class="progress-nav" aria-label="Tahapan kalkulator">
+        <a href="#tarif-section"><span>1</span> Tarif</a>
+        <a href="#perangkat"><span>2</span> Perangkat</a>
+        <a href="#hasil"><span>3</span> Hasil</a>
+        <a href="#token"><span>4</span> Token</a>
+      </nav>
+
       <!-- TARIF -->
-      <section class="card">
+      <section class="card" id="tarif-section">
         <div class="sec-head">
           <h2>1. Golongan Tarif</h2>
           <span class="badge" id="tarifBadge">—</span>
@@ -42,7 +50,7 @@
       </section>
 
       <!-- DAFTAR BARANG -->
-      <section class="card">
+      <section class="card" id="perangkat">
         <div class="sec-head">
           <h2>2. Daftar Barang Elektronik</h2>
           <span class="badge" id="countBadge">0 alat</span>
@@ -99,7 +107,7 @@
       </section>
 
       <!-- HASIL -->
-      <section class="split">
+      <section class="split" id="hasil">
         <div class="card">
           <div class="sec-head"><h2>3. Prediksi Pascabayar</h2></div>
           <div style="margin-bottom: 14px">
@@ -121,7 +129,7 @@
             </div>
             <div class="stat accent" style="grid-column: 1/-1">
               <div class="lab">Estimasi tagihan / bulan</div>
-              <div class="val" id="billMonth">Rp 0</div>
+              <div class="val" id="billMonth" aria-live="polite">Rp 0</div>
               <div class="cap" id="billYear">Rp 0 / tahun</div>
             </div>
           </div>
@@ -141,7 +149,7 @@
       </section>
 
       <!-- TOKEN -->
-      <section class="card">
+      <section class="card" id="token">
         <div class="sec-head"><h2>4. Hitung Token (Prabayar)</h2></div>
         <div class="row" style="margin-bottom: 12px">
           <div>
@@ -182,7 +190,7 @@
         <div id="paneA">
           <div class="row r2">
             <div>
-              <label for="tokenNominal">Nominal token dibeli (Rp)</label>
+              <label for="tokenNominal">Total pembayaran token (Rp)</label>
               <input id="tokenNominal" type="number" min="0" step="10000" value="100000" />
               <div class="money-echo" id="tokenNominalEcho"></div>
               <div class="pill-add" style="margin-top: 8px" id="nomPresets"></div>

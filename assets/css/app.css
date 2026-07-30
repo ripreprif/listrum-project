@@ -84,7 +84,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 main {
-  max-width: 980px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 48px 20px 96px;
 }
@@ -111,6 +111,44 @@ p {
 }
 section {
   margin-top: 30px;
+  scroll-margin-top: 18px;
+}
+.progress-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.progress-nav a,
+.skip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--notion-border);
+  border-radius: 99px;
+  color: var(--notion-text-soft);
+  background: var(--notion-surface);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.progress-nav a:hover,
+.skip-link:hover {
+  color: var(--notion-blue);
+  border-color: var(--notion-blue);
+  background: var(--notion-blue-bg);
+}
+.progress-nav span {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--notion-blue-bg);
+  color: var(--notion-blue);
+  font-size: 11px;
 }
 .eyebrow {
   display: inline-block;
@@ -171,6 +209,11 @@ select:focus {
   border-color: var(--notion-blue);
   box-shadow: 0 0 0 3px rgba(26, 108, 191, 0.32);
 }
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(26, 108, 191, 0.32);
+  outline-offset: 2px;
+}
 @media (prefers-color-scheme: dark) {
   input:focus,
   select:focus {
@@ -209,6 +252,9 @@ button {
 }
 button:hover {
   filter: brightness(1.08);
+}
+button:active {
+  transform: translateY(1px);
 }
 button.ghost {
   background: transparent;
@@ -336,6 +382,20 @@ td .num {
 .stat.accent .lab,
 .stat.accent .cap {
   color: rgba(255, 255, 255, 0.85);
+}
+.stat.accent {
+  position: relative;
+  overflow: hidden;
+}
+.stat.accent::after {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  right: -75px;
+  bottom: -120px;
+  border: 28px solid rgba(255, 255, 255, 0.09);
+  border-radius: 50%;
 }
 .bars {
   display: flex;
@@ -505,6 +565,26 @@ footer {
   min-height: auto;
 }
 @media (max-width: 679px) {
+  main {
+    padding: 32px 14px 72px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .tabs {
+    overflow-x: auto;
+  }
+  .tabs button {
+    min-width: 210px;
+  }
+  .bar-row {
+    grid-template-columns: 90px 1fr;
+  }
+  .bar-val {
+    grid-column: 2;
+    text-align: left;
+    min-width: 0;
+  }
   .items-table thead {
     display: none;
   }

@@ -108,25 +108,37 @@ try {
   }
 } catch (e) {}
 
+// Data penyimpanan dapat hilang atau tidak lengkap; kembalikan ke bentuk yang aman.
+if (!Array.isArray(state.items)) state.items = [];
+if (!Number.isFinite(+state.tarif) || +state.tarif < 0) state.tarif = 1352;
+if (!Number.isInteger(+state.tarifIdx) || state.tarifIdx >= TARIFS.length) state.tarifIdx = -1;
+
 /** Menyimpan keadaan kalkulator saat ini ke localStorage browser. */
 function save() {
-  localStorage.setItem("kalkListrik", JSON.stringify(state));
+  try {
+    localStorage.setItem("kalkListrik", JSON.stringify(state));
+  } catch (e) {
+    // Kalkulator tetap bisa digunakan bila browser menolak penyimpanan lokal.
+  }
 }
 
 /** Mengisi pilihan golongan tarif dan memasang handler saat tarif diubah. */
 function initTarif() {
   const sel = $("golongan");
-  sel.innerHTML = TARIFS.map((t, i) => `<option value="${i}">${t.g}</option>`).join("");
+  sel.innerHTML = '<option value="-1">Tarif manual</option>' + TARIFS.map((t, i) => `<option value="${i}">${t.g}</option>`).join("");
   sel.value = state.tarifIdx;
   $("tarif").value = state.tarif;
   $("golongan").onchange = (e) => {
     state.tarifIdx = +e.target.value;
+    if (state.tarifIdx < 0) return;
     state.tarif = TARIFS[state.tarifIdx].r;
     $("tarif").value = state.tarif;
     render();
   };
   $("tarif").oninput = (e) => {
     state.tarif = +e.target.value || 0;
+    state.tarifIdx = -1;
+    $("golongan").value = -1;
     render();
   };
 }
@@ -227,7 +239,8 @@ function render() {
         state.items[i][k] = k === "name" ? e.target.value : +e.target.value || 0;
         hideSeedNote();
         save();
-        liveTotals();
+        renderBreakdown();
+        renderToken();
       }),
   );
   tb.querySelectorAll("[data-del]").forEach(
@@ -249,7 +262,18 @@ function render() {
   $("countBadge").textContent = state.items.length + " alat";
 
   // Menyusun grafik batang perangkat berdasarkan biaya tertinggi ke terendah.
+  renderBreakdown(brk);
+  liveTotals(totKwh);
+  renderToken();
+}
+
+/** Memperbarui grafik rincian tanpa membangun ulang isian yang sedang diketik. */
+function renderBreakdown(rows) {
   const bd = $("breakdown");
+  const brk = rows || state.items.map((it) => {
+    const c = calcRow(it);
+    return { name: it.name || "(tanpa nama)", kwh: c.kwhMonth, cost: c.cost };
+  });
   const sorted = [...brk].filter((b) => b.kwh > 0).sort((a, b) => b.cost - a.cost);
   const max = Math.max(...sorted.map((b) => b.cost), 1);
   bd.innerHTML = sorted.length
@@ -265,8 +289,6 @@ function render() {
         .join("")
     : '<div class="empty">—</div>';
 
-  liveTotals(totKwh);
-  renderToken();
 }
 /** Menjumlahkan konsumsi kWh bulanan dari seluruh perangkat aktif. */
 function monthlyKwh() {
@@ -413,7 +435,9 @@ function renderScenarios() {
   tb.innerHTML = scenarios
     .map((s, i) => {
       const c = calc[i];
-      const golLabel = TARIFS[s.tarifIdx] ? TARIFS[s.tarifIdx].g : rupiah(s.tarif) + "/kWh";
+      const golLabel = TARIFS[s.tarifIdx]
+        ? TARIFS[s.tarifIdx].g
+        : "Tarif manual " + rupiah(s.tarif) + "/kWh";
       const cheap = i === minIdx;
       const badge = cheap
         ? ` <span class="badge" style="background:var(--notion-green-bg);color:var(--notion-green)">💚 Termurah</span>`
@@ -454,7 +478,7 @@ function buildPrint() {
       return `<tr><td>${esc(s.name || "-")}</td><td class=r>${fmt(c.kwh, 1)}</td><td class=r>${rupiah(c.bill)}</td><td class=r>${rupiah(c.token)}</td></tr>`;
     })
     .join("");
-  const gol = TARIFS[state.tarifIdx] ? TARIFS[state.tarifIdx].g : "";
+  const gol = TARIFS[state.tarifIdx] ? TARIFS[state.tarifIdx].g : "Tarif manual";
   $("printArea").innerHTML = `<h1>⚡ Ringkasan Listrik Rumah</h1>
     <p>Tarif: <strong>${esc(gol)} — ${rupiah(state.tarif)}/kWh</strong> · PPJ ${state.ppj}% · Admin ${rupiah(state.admin)} · Beban ${rupiah(state.beban)} · Materai ${rupiah(state.materai)}</p>
     <table class=pa-table><thead><tr><th>Alat</th><th class=r>Watt</th><th class=r>Jml</th><th class=r>Jam/hari</th><th class=r>Faktor</th><th class=r>kWh/bln</th><th class=r>Rp/bln</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan=5><strong>Subtotal energi</strong></td><td class=r><strong>${fmt(totKwh, 1)}</strong></td><td class=r><strong>${rupiah(energi)}</strong></td></tr></tfoot></table>
@@ -538,7 +562,7 @@ $("tabB").onclick = () => {
 };
 
 // Menampilkan contoh perangkat pada kunjungan awal ketika belum ada perangkat aktif.
-if (!state.items.length) {
+if (!state.items.length && !hadSaved) {
   state.items = [
     { name: "Lampu LED", watt: 10, qty: 6, hours: 8, faktor: 100 },
     { name: "Kulkas 2 pintu", watt: 120, qty: 1, hours: 24, faktor: 40 },
