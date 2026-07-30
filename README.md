@@ -1,7 +1,5 @@
 # ⚡ Listrum — Kalkulator Listrik Rumah
 
-> Capek bingung tagihan listrik bulan ini dari mana aja? Nah, ini solusinya.
-
 **Listrum** adalah kalkulator listrik berbasis web yang bantu kamu prediksi tagihan PLN pascabayar dan hitung kebutuhan token prabayar — cukup masukin daftar perangkat elektronik di rumah, sisanya dihitung otomatis.
 
 ---
@@ -23,14 +21,13 @@ Buat kamu yang:
 - 📍 **PPJ otomatis per kota** — pajak penerangan jalan terisi sendiri sesuai wilayahmu
 - 🆚 **Perbandingan skenario** — simpan kondisi "Tanpa AC" vs "Pakai AC" dan lihat selisih biayanya
 - 🖨️ **Ekspor / Cetak PDF** — hasil perhitungan bisa langsung dicetak atau disimpan
-- 🌙 **Dark & light mode** — bisa disesuaikan sama preferensi kamu
 - 💾 **Auto-save** — data tersimpan otomatis di browser, tidak hilang meski tab ditutup
 
 ---
 
 ## 🛠️ Tech Stack
 
-Ini project sederhana — tidak ada framework, tidak ada build tool, tidak ada backend:
+Project santai 
 
 - **HTML** — struktur halaman
 - **CSS** — styling & responsive layout
