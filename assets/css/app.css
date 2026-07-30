@@ -421,6 +421,7 @@ td .num {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
+    align-items: start;
   }
   .items-table tr {
     display: block;
