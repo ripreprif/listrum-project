@@ -30,7 +30,7 @@
   --c8: #cf4f42;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --notion-bg: #191918;
     --notion-bg-soft: #1f1f1e;
     --notion-surface: #252523;
@@ -59,6 +59,35 @@
     --c7: #54c0d0;
     --c8: #ef8175;
   }
+}
+:root[data-theme="dark"] {
+  --notion-bg: #191918;
+  --notion-bg-soft: #1f1f1e;
+  --notion-surface: #252523;
+  --notion-surface-hover: #31302e;
+  --notion-text: #fff;
+  --notion-text-soft: rgba(255, 255, 255, 0.62);
+  --notion-text-faint: rgba(255, 255, 255, 0.5);
+  --notion-border: rgba(255, 255, 255, 0.16);
+  --notion-border-soft: rgba(255, 255, 255, 0.09);
+  --notion-blue: #6aa8ed;
+  --notion-orange: #de9255;
+  --notion-red: #ef8175;
+  --notion-green: #4fbf94;
+  --notion-blue-bg: rgba(41, 139, 253, 0.1);
+  --notion-yellow-bg: rgba(203, 145, 47, 0.09);
+  --notion-orange-bg: rgba(246, 126, 35, 0.09);
+  --notion-green-bg: rgba(42, 157, 118, 0.13);
+  --notion-red-bg: rgba(246, 73, 50, 0.1);
+  --notion-gray-bg: #2a2a28;
+  --c1: #6aa8ed;
+  --c2: #e3c06a;
+  --c3: #5fc193;
+  --c4: #bc8ee0;
+  --c5: #e0975a;
+  --c6: #e088ac;
+  --c7: #54c0d0;
+  --c8: #ef8175;
 }
 * {
   box-sizing: border-box;
@@ -215,8 +244,8 @@ a:focus-visible {
   outline-offset: 2px;
 }
 @media (prefers-color-scheme: dark) {
-  input:focus,
-  select:focus {
+  :root:not([data-theme]) input:focus,
+  :root:not([data-theme]) select:focus {
     box-shadow: 0 0 0 3px rgba(106, 168, 237, 0.4);
   }
 }
@@ -228,7 +257,7 @@ select {
   padding-right: 28px;
 }
 @media (prefers-color-scheme: dark) {
-  select {
+  :root:not([data-theme]) select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' fill='none' stroke='%23bbb' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   }
 }

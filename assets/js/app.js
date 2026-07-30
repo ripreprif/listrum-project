@@ -79,6 +79,25 @@ const PPJ_KOTA = [
 ];
 // Mengambil satu elemen DOM berdasarkan atribut id agar pemanggilan lebih singkat.
 const $ = (id) => document.getElementById(id);
+/** Menyinkronkan label tombol tema dengan warna yang sedang digunakan. */
+function syncThemeToggle() {
+  const toggle = $("themeToggle");
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  toggle.textContent = dark ? "Mode terang" : "Mode gelap";
+  toggle.setAttribute("aria-pressed", String(dark));
+}
+/** Mengganti tema secara eksplisit agar pilihan tidak mengikuti perubahan tema perangkat. */
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const theme = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("kalkTheme", theme);
+  } catch (e) {}
+  syncThemeToggle();
+}
 // Mengubah nilai angka menjadi format mata uang Rupiah tanpa pecahan.
 const rupiah = (n) => "Rp " + Math.round(n).toLocaleString("id-ID");
 // Memformat angka lokal Indonesia dengan jumlah pecahan maksimum yang dapat ditentukan.
@@ -531,6 +550,7 @@ $("btnPdf").onclick = () => {
   buildPrint();
   window.print();
 };
+$("themeToggle").onclick = toggleTheme;
 // Memastikan isi cetak selalu dibuat ulang bila pencetakan dipicu dari browser.
 window.onbeforeprint = buildPrint;
 // Menyimpan salinan pengaturan dan perangkat saat ini sebagai skenario baru.
@@ -618,6 +638,7 @@ $("materai").value = state.materai;
 initTarif();
 initPresets();
 initKota();
+syncThemeToggle();
 render();
 renderScenarios();
 if (!hadSaved) $("seedNote").style.display = "flex";
