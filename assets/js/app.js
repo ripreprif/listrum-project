@@ -82,15 +82,13 @@ const $ = (id) => document.getElementById(id);
 /** Menyinkronkan label tombol tema dengan warna yang sedang digunakan. */
 function syncThemeToggle() {
   const toggle = $("themeToggle");
-  const dark = document.documentElement.dataset.theme === "dark" ||
-    (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  toggle.textContent = dark ? "Mode terang" : "Mode gelap";
-  toggle.setAttribute("aria-pressed", String(dark));
+  const dark = document.documentElement.dataset.theme === "dark";
+  toggle.setAttribute("aria-checked", String(dark));
+  toggle.setAttribute("aria-label", dark ? "Aktifkan mode terang" : "Aktifkan mode gelap");
 }
 /** Mengganti tema secara eksplisit agar pilihan tidak mengikuti perubahan tema perangkat. */
 function toggleTheme() {
-  const dark = document.documentElement.dataset.theme === "dark" ||
-    (!document.documentElement.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = document.documentElement.dataset.theme === "dark";
   const theme = dark ? "light" : "dark";
   document.documentElement.dataset.theme = theme;
   try {
@@ -120,6 +118,11 @@ let state = {
 let hadSaved = false;
 // Pada layar kecil, hanya satu kartu perangkat dibuka agar daftar tetap mudah dipindai.
 let openItemIndex = null;
+try {
+  // Tema awal selalu terang, kecuali pengguna sebelumnya memilih tema secara eksplisit.
+  const savedTheme = localStorage.getItem("kalkTheme");
+  if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
+} catch (e) {}
 try {
   // Memulihkan nilai kalkulator terakhir dari penyimpanan lokal browser.
   const s = JSON.parse(localStorage.getItem("kalkListrik"));
