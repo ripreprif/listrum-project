@@ -99,6 +99,8 @@ let state = {
 };
 // Menandai apakah browser sudah memiliki data pengguna sebelum aplikasi dibuka.
 let hadSaved = false;
+// Pada layar kecil, hanya satu kartu perangkat dibuka agar daftar tetap mudah dipindai.
+let openItemIndex = null;
 try {
   // Memulihkan nilai kalkulator terakhir dari penyimpanan lokal browser.
   const s = JSON.parse(localStorage.getItem("kalkListrik"));
@@ -197,6 +199,7 @@ function initKota() {
 /** Menambahkan perangkat baru, memperbarui tampilan, lalu menyimpan datanya. */
 function addItem(name = "", watt = 0, qty = 1, hours = 1, faktor = 100) {
   state.items.push({ name, watt, qty, hours, faktor });
+  openItemIndex = state.items.length - 1;
   hideSeedNote();
   render();
   save();
@@ -220,7 +223,15 @@ function render() {
     brk.push({ name: it.name || "(tanpa nama)", kwh: c.kwhMonth, cost: c.cost });
     const fk = it.faktor == null ? 100 : it.faktor;
     const tr = document.createElement("tr");
+    tr.className = i === openItemIndex ? "is-open" : "";
     tr.innerHTML = `
+      <td class="item-summary" colspan="8" data-summary="${i}">
+        <button class="item-toggle" type="button" data-toggle="${i}" aria-expanded="${i === openItemIndex}">
+          <span class="item-summary-name">${esc(it.name || "Alat baru")}</span>
+          <span class="item-summary-meta">${it.qty} unit · ${fmt(c.kwhMonth, 1)} kWh/bln</span>
+          <strong>${rupiah(c.cost)}</strong><span class="toggle-icon" aria-hidden="true">⌄</span>
+        </button>
+      </td>
       <td data-label="Nama"><input data-i="${i}" data-k="name" aria-label="Nama alat" value="${(it.name || "").replace(/"/g, "&quot;")}" placeholder="Nama alat"></td>
       <td data-label="Daya (W)"><input class="num" type="number" min="0" data-i="${i}" data-k="watt" aria-label="Daya watt" value="${it.watt}"></td>
       <td data-label="Jumlah"><input class="num" type="number" min="0" data-i="${i}" data-k="qty" aria-label="Jumlah" value="${it.qty}"></td>
@@ -239,8 +250,22 @@ function render() {
         state.items[i][k] = k === "name" ? e.target.value : +e.target.value || 0;
         hideSeedNote();
         save();
+        updateItemSummary(i);
         renderBreakdown();
         renderToken();
+      }),
+  );
+  tb.querySelectorAll("[data-toggle]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const i = +button.dataset.toggle;
+        openItemIndex = openItemIndex === i ? null : i;
+        tb.querySelectorAll("tr").forEach((tr, rowIndex) => {
+          const open = rowIndex === openItemIndex;
+          tr.classList.toggle("is-open", open);
+          const toggle = tr.querySelector("[data-toggle]");
+          if (toggle) toggle.setAttribute("aria-expanded", String(open));
+        });
       }),
   );
   tb.querySelectorAll("[data-del]").forEach(
@@ -248,6 +273,7 @@ function render() {
       (b.onclick = () => {
         const i = +b.dataset.del;
         const removed = state.items.splice(i, 1)[0];
+        openItemIndex = null;
         hideSeedNote();
         render();
         save();
@@ -289,6 +315,18 @@ function renderBreakdown(rows) {
         .join("")
     : '<div class="empty">—</div>';
 
+}
+
+/** Menyegarkan informasi ringkas kartu perangkat yang sedang diedit. */
+function updateItemSummary(index) {
+  const card = $("rows").querySelector(`[data-summary="${index}"]`);
+  const it = state.items[index];
+  if (!card || !it) return;
+  const c = calcRow(it);
+  card.querySelector(".item-summary-name").textContent = it.name || "Alat baru";
+  card.querySelector(".item-summary-meta").textContent =
+    `${it.qty} unit · ${fmt(c.kwhMonth, 1)} kWh/bln`;
+  card.querySelector("strong").textContent = rupiah(c.cost);
 }
 /** Menjumlahkan konsumsi kWh bulanan dari seluruh perangkat aktif. */
 function monthlyKwh() {
@@ -442,7 +480,7 @@ function renderScenarios() {
       const badge = cheap
         ? ` <span class="badge" style="background:var(--notion-green-bg);color:var(--notion-green)">💚 Termurah</span>`
         : "";
-      return `<tr${cheap ? ' style="background:var(--notion-green-bg)"' : ""}><td><strong>${esc(s.name || "Skenario " + (i + 1))}</strong>${badge}<br><span class="faint" style="font-size:11.5px">${esc(golLabel)}</span></td><td class="r">${s.items.length}</td><td class="r">${fmt(c.kwh, 1)}</td><td class="r"${cheap ? ' style="color:var(--notion-green);font-weight:650"' : ""}>${rupiah(c.bill)}</td><td class="r">${rupiah(c.token)}</td><td><button class="danger" data-sdel="${i}" title="Hapus" aria-label="Hapus skenario">✕</button></td></tr>`;
+      return `<tr${cheap ? ' style="background:var(--notion-green-bg)"' : ""}><td data-label="Skenario"><strong>${esc(s.name || "Skenario " + (i + 1))}</strong>${badge}<br><span class="faint" style="font-size:11.5px">${esc(golLabel)}</span></td><td class="r" data-label="Alat">${s.items.length}</td><td class="r" data-label="Pemakaian">${fmt(c.kwh, 1)} kWh/bln</td><td class="r" data-label="Pascabayar"${cheap ? ' style="color:var(--notion-green);font-weight:650"' : ""}>${rupiah(c.bill)}</td><td class="r" data-label="Token">${rupiah(c.token)}</td><td data-label=""><button class="danger" data-sdel="${i}" title="Hapus" aria-label="Hapus skenario">✕</button></td></tr>`;
     })
     .join("");
   tb.querySelectorAll("[data-sdel]").forEach(
