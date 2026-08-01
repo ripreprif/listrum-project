@@ -288,6 +288,7 @@ function render() {
           const toggle = tr.querySelector("[data-toggle]");
           if (toggle) toggle.setAttribute("aria-expanded", String(open));
         });
+        renderItemEditor();
       }),
   );
   tb.querySelectorAll("[data-del]").forEach(
@@ -313,6 +314,67 @@ function render() {
   renderBreakdown(brk);
   liveTotals(totKwh);
   renderToken();
+  renderItemEditor();
+}
+
+function renderItemEditor() {
+  const editor = $("itemEditor");
+  const i = openItemIndex;
+  const it = state.items[i];
+  if (!it) {
+    editor.hidden = true;
+    editor.innerHTML = "";
+    return;
+  }
+  const c = calcRow(it);
+  const faktor = it.faktor == null ? 100 : it.faktor;
+  editor.hidden = false;
+  editor.innerHTML = `
+    <div class="item-editor-head">
+      <h3>Detail: ${esc(it.name || "Alat baru")}</h3>
+      <button class="ghost" type="button" data-close-editor>Tutup</button>
+      <button class="danger" type="button" data-delete-editor title="Hapus" aria-label="Hapus alat">Hapus</button>
+    </div>
+    <div class="item-editor-fields">
+      <div><label for="editorName">Nama alat</label><input id="editorName" data-k="name" value="${(it.name || "").replace(/"/g, "&quot;")}" placeholder="Nama alat"></div>
+      <div><label for="editorWatt">Daya (W)</label><input id="editorWatt" class="num" type="number" min="0" data-k="watt" value="${it.watt}"></div>
+      <div><label for="editorQty">Jumlah</label><input id="editorQty" class="num" type="number" min="0" data-k="qty" value="${it.qty}"></div>
+      <div><label for="editorHours">Jam / hari</label><input id="editorHours" class="num" type="number" min="0" max="24" step="0.5" data-k="hours" value="${it.hours}"></div>
+      <div><label for="editorFaktor">Faktor pakai (%)</label><input id="editorFaktor" class="num" type="number" min="0" max="100" step="5" data-k="faktor" value="${faktor}"></div>
+      <div><label>Perkiraan pemakaian</label><div class="item-editor-result">${fmt(c.kwhMonth, 1)} kWh / bulan<br><strong>${rupiah(c.cost)} / bulan</strong></div></div>
+    </div>`;
+  editor.querySelectorAll("input[data-k]").forEach(
+    (input) =>
+      (input.oninput = (event) => {
+        const key = event.target.dataset.k;
+        state.items[i][key] = key === "name" ? event.target.value : +event.target.value || 0;
+        hideSeedNote();
+        save();
+        updateItemSummary(i);
+        renderBreakdown();
+        renderToken();
+        const updated = calcRow(state.items[i]);
+        editor.querySelector("h3").textContent = "Detail: " + (state.items[i].name || "Alat baru");
+        editor.querySelector(".item-editor-result").innerHTML =
+          `${fmt(updated.kwhMonth, 1)} kWh / bulan<br><strong>${rupiah(updated.cost)} / bulan</strong>`;
+      }),
+  );
+  editor.querySelector("[data-close-editor]").onclick = () => {
+    openItemIndex = null;
+    render();
+  };
+  editor.querySelector("[data-delete-editor]").onclick = () => {
+    const removed = state.items.splice(i, 1)[0];
+    openItemIndex = null;
+    hideSeedNote();
+    render();
+    save();
+    showToast("Alat dihapus", () => {
+      state.items.splice(i, 0, removed);
+      render();
+      save();
+    });
+  };
 }
 
 /** Memperbarui grafik rincian tanpa membangun ulang isian yang sedang diketik. */

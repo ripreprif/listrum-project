@@ -408,7 +408,7 @@ td .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-@media (min-width: 820px) {
+@media (min-width: 680px) {
   .items-table thead {
     display: none;
   }
@@ -419,7 +419,7 @@ td .num {
   }
   .items-table tbody {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     align-items: start;
   }
@@ -500,6 +500,53 @@ td .num {
   }
   .items-table td.act {
     justify-items: end;
+  }
+}
+@media (min-width: 820px) {
+  .items-table tbody {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.item-editor {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--notion-blue);
+  border-radius: 12px;
+  background: var(--notion-blue-bg);
+}
+.item-editor[hidden] {
+  display: none;
+}
+.item-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.item-editor-head h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-editor-head .danger {
+  margin-left: auto;
+}
+.item-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.item-editor-result {
+  padding: 9px 11px;
+  border: 1px solid var(--notion-border-soft);
+  border-radius: 9px;
+  background: var(--notion-surface);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .item-editor-fields {
+    grid-template-columns: 1fr;
   }
 }
 .money-echo {
@@ -889,6 +936,9 @@ footer {
     justify-content: flex-end;
     padding-top: 4px;
   }
+}
+.items-table td:not(.item-summary) {
+  display: none !important;
 }
 #printArea {
   display: none;
